@@ -1,6 +1,6 @@
 # Проверка и сборка программы для Windows на компьютерах GitHub.
-# Запускается, когда отправлена метка версии вида v1.0.0, или вручную на вкладке Actions.
-# Готовый архив появляется в Releases.
+# Запускается кнопкой Run workflow на вкладке Actions или когда отправлена метка версии вида v1.0.0.
+# Готовый архив появляется в Releases, версия берётся из app/tauri.conf.json.
 name: Сборка
 
 on:
@@ -31,6 +31,7 @@ jobs:
           Copy-Item target/release/fb2-book.exe "out/FB2 Book Lite.exe"
           Compress-Archive -Path "out/FB2 Book Lite.exe" -DestinationPath "FB2-Book-Lite-$version.zip"
           "ZIP=FB2-Book-Lite-$version.zip" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "TAG=v$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 
       - uses: actions/upload-artifact@v4
         with:
@@ -38,8 +39,7 @@ jobs:
           path: ${{ env.ZIP }}
 
       - name: В Releases
-        if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME $env:ZIP --title "FB2 Book Lite $env:GITHUB_REF_NAME" --notes "Скачайте архив, распакуйте и запустите. Установка не нужна, подробности в README."
+        run: gh release create $env:TAG $env:ZIP --target $env:GITHUB_SHA --title "FB2 Book Lite $env:TAG" --notes "Скачайте архив, распакуйте и запустите. Установка не нужна, подробности в README."

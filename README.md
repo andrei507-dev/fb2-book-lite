@@ -64,7 +64,7 @@ cargo build --release -p fb2-book
 
 Готовая программа: `target\release\fb2-book.exe`. Она переименовывается в `FB2 Book Lite.exe`.
 
-При отправке метки версии вида `v1.2.0` GitHub сам проверяет и собирает программу и кладёт её в Releases (`.github/workflows/build.yml`).
+По кнопке «Run workflow» на вкладке Actions GitHub сам проверяет и собирает программу и кладёт её в Releases. То же происходит при отправке метки версии вида `v1.2.0` (`.github/workflows/build.yml`).
 
 ## Как устроено
 
