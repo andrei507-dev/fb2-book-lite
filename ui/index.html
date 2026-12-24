@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title></title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg hidden><defs>
+<g id="i-open"><path d="M3 19V5h6l2 3h10v11z"/></g>
+<g id="i-theme"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 8l6-2M12 12h8M12 16l6 2"/></g>
+<g id="i-help"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2.1M12 17.2v.01"/></g>
+<g id="i-shelf"><path d="M4 4h4v16H4zM8 6h4v14H8zM13.5 6.5l3.8-1 3.7 13.8-3.8 1z"/></g>
+<g id="i-toc"><path d="M4 6h16M8 12h12M8 18h12M4 12v.01M4 18v.01"/></g>
+<g id="i-find"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></g>
+<g id="i-two"><path d="M12 6v14M12 6C10 4.6 7 4 3 4v14c4 0 7 .6 9 2 2-1.4 5-2 9-2V4c-4 0-7 .6-9 2z"/></g>
+<g id="i-full"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></g>
+<g id="i-x"><path d="m6 6 12 12M18 6 6 18"/></g>
+<g id="i-up"><path d="m7 14 5-5 5 5"/></g>
+<g id="i-down"><path d="m7 10 5 5 5-5"/></g>
+</defs></svg>
+<div id="app">
+<section id="home" class="shelf" hidden>
+  <aside class="now" id="now" aria-label="Читаю сейчас"></aside>
+  <main class="books">
+    <div class="bar"><button class="go" data-do="open" title="Открыть fb2 или zip (Ctrl+O)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-open"/></svg>Открыть книгу</button><span class="grow"></span><button id="theme" title="Сменить тему"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-theme"/></svg><span></span></button><button data-do="about">О программе</button><button data-do="help" title="Справка (F1)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-help"/></svg><span class="lbl">Справка</span></button></div>
+    <div class="list" id="last"><div class="row"><h2 id="lastT"></h2><button class="link quiet" id="clear" title="Убрать все книги с полки. Файлы и место в каждой книге останутся.">Очистить</button></div><div class="grid" id="grid"></div></div>
+    <div class="none" id="none" hidden><h1>Откройте книгу</h1><p>Подойдёт файл fb2 или архив zip с книгой внутри. Книга встанет на полку, а программа запомнит, где вы остановились.</p><button class="go" data-do="open">Открыть книгу</button></div>
+    <div class="ask" id="ask" hidden><p>Открывать файлы fb2 двойным щелчком в этой программе? Windows попросит подтвердить выбор.</p><button class="go" id="yes">Да, настроить</button><button class="quiet" id="no">Не сейчас</button></div>
+  </main>
+</section>
+<section id="read" hidden>
+  <div class="bar" role="toolbar" aria-label="Инструменты">
+    <button data-do="shelf" title="Вернуться на полку"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shelf"/></svg><span class="lbl">Полка</span></button>
+    <button id="bToc" title="Оглавление (Ctrl+T)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-toc"/></svg><span class="lbl">Оглавление</span></button>
+    <button id="bFind" title="Поиск по книге (Ctrl+F)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-find"/></svg><span class="lbl">Поиск</span></button>
+    <div class="name"><b id="bookT"></b>&ensp;<span id="bookA"></span></div>
+    <button id="bTwo" title="Две страницы рядом (F9)" aria-label="Две страницы рядом"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-two"/></svg></button>
+    <button id="bFull" title="На весь экран (F11)" aria-label="На весь экран" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-full"/></svg></button>
+    <button id="bLook" title="Тема, шрифт, размер, ширина строки"><span class="serif" aria-hidden="true" style="font-size:18px;font-weight:600">Аа</span><span class="lbl">Вид</span></button>
+    <button data-do="help" title="Справка (F1)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-help"/></svg><span class="lbl">Справка</span></button>
+  </div>
+  <div class="body">
+    <nav class="panel" id="pToc" aria-label="Оглавление" hidden><div class="scroll toc" id="toc"></div></nav>
+    <section class="panel" id="pFind" aria-label="Поиск" hidden>
+      <div class="head"><h2>Поиск по книге</h2><button class="x" id="findX" aria-label="Закрыть поиск"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+      <div class="find"><label for="q">Слово или часть слова</label><input id="q" type="text" autocomplete="off" spellcheck="false"></div>
+      <div class="cnt" id="cnt" hidden><span id="found"></span><button class="x" id="hitP" aria-label="Предыдущее совпадение"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-up"/></svg></button><button class="x" id="hitN" aria-label="Следующее совпадение"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></button></div>
+      <div class="scroll hits" id="hits"></div>
+    </section>
+    <main class="stage" id="stage"><div id="view"></div><div class="pop" id="pop" role="note" hidden><div></div><button class="x" aria-label="Закрыть сноску"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button></div></main>
+    <section class="look" id="pLook" aria-label="Вид" hidden>
+      <div class="head"><h2>Вид</h2><button class="x" id="lookX" aria-label="Закрыть"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+      <div class="in">
+        <div class="set"><h3>Тема</h3><div class="trio"><button class="sw" data-theme-set="light" style="background:#fff;color:#16211f"><b aria-hidden="true">Аа</b>Светлая</button><button class="sw" data-theme-set="paper" style="background:#f6eedc;color:#33291c"><b aria-hidden="true">Аа</b>Бумага</button><button class="sw" data-theme-set="dark" style="background:#12191c;color:#d9e0e0"><b aria-hidden="true">Аа</b>Тёмная</button></div></div>
+        <div class="set"><h3>Листание</h3><div class="two"><button data-mode="pages">Страницами</button><button data-mode="roll">Прокруткой</button></div></div>
+        <div class="set"><h3>Размер букв</h3><div class="size"><button id="fsm" aria-label="Мельче" title="Мельче (Ctrl+−)">А−</button><output id="fs"></output><button id="fsp" aria-label="Крупнее" title="Крупнее (Ctrl++)">А+</button></div></div>
+        <div class="set"><label class="t" for="lw">Ширина строки</label><input id="lw" type="range" min="24" max="60" step="2"><div class="ends"><span>Уже</span><span>Шире</span></div></div>
+        <div class="set"><h3>Шрифт</h3><div class="fonts" id="fonts"></div></div>
+      </div>
+    </section>
+  </div>
+  <div class="foot"><span class="a" id="where"></span><input id="seek" type="range" min="0" max="1000" aria-label="Место в книге"><span class="z" id="count"></span></div>
+</section>
+<div class="toast" id="toast" role="status" hidden><span></span><button class="link">Понятно</button></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
