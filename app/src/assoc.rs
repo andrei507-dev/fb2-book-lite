@@ -77,8 +77,9 @@ pub fn wanted() -> bool {
             false
         }
     };
+    // На Mac связь с файлами fb2 записана в самой программе: см. tauri.macos.conf.json.
     #[cfg(not(windows))]
-    true
+    false
 }
 
 #[tauri::command(async)]

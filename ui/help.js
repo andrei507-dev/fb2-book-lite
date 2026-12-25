@@ -6,6 +6,8 @@
   if (name) document.title += ' – ' + name;
   document.querySelector('[data-app]').textContent = name;
   document.querySelector('[data-ver]').textContent = version;
+  document.querySelectorAll(MAC ? '.win' : '.mac').forEach(e => e.remove());
+  document.querySelectorAll('kbd').forEach(e => e.textContent = keys(e.textContent));
   const parts = [...box.children], tabs = parts.map(s => {
     const b = document.createElement('button');
     b.textContent = s.querySelector('h1').textContent;
@@ -25,7 +27,7 @@
   addEventListener('resize', mark);
   addEventListener('keydown', e => {
     if (e.key === 'Escape') window.__TAURI__.core.invoke('close_help');
-    if (e.key === 'F1' || e.key === 'F5' || e.ctrlKey && e.code === 'KeyR') e.preventDefault();
+    if (e.key === 'F1' || e.key === 'F5' || (MAC ? e.metaKey : e.ctrlKey) && e.code === 'KeyR') e.preventDefault();
   });
   addEventListener('contextmenu', e => { if (getSelection().isCollapsed) e.preventDefault() });
   window.showTopic(topic || 'start', theme);

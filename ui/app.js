@@ -27,7 +27,7 @@ for (const a of ['title', 'aria-label'])
   document.querySelectorAll(`[${a}]`).forEach(e => { const s = e.getAttribute(a); if (RU.test(s)) marks.push([v => e.setAttribute(a, v), s]) });
 function words() {
   document.documentElement.lang = LANG;
-  marks.forEach(([put, s]) => put(L(s)));
+  marks.forEach(([put, s]) => put(keys(L(s))));
   $('lang').textContent = LANG === 'en' ? 'Русский' : 'English';
   $('lang').title = LANG === 'en' ? 'Переключить на русский' : 'Switch to English';
   $('lang').lang = LANG === 'en' ? 'ru' : 'en';
@@ -43,7 +43,7 @@ $('lang').onclick = () => {
 };
 
 /* ---------- настройки ---------- */
-const FONTS = [['Georgia', 'Georgia, "Times New Roman", serif'], ['Cambria', 'Cambria, Georgia, serif'], ['Times New Roman', '"Times New Roman", Times, serif'], ['Segoe UI', '"Segoe UI", system-ui, sans-serif'], ['Verdana', 'Verdana, Geneva, sans-serif']];
+const FONTS = MAC ? [['Georgia', 'Georgia, serif'], ['Palatino', 'Palatino, Georgia, serif'], ['Times New Roman', '"Times New Roman", Times, serif'], ['Helvetica Neue', '"Helvetica Neue", system-ui, sans-serif'], ['Verdana', 'Verdana, Geneva, sans-serif']] : [['Georgia', 'Georgia, "Times New Roman", serif'], ['Cambria', 'Cambria, Georgia, serif'], ['Times New Roman', '"Times New Roman", Times, serif'], ['Segoe UI', '"Segoe UI", system-ui, sans-serif'], ['Verdana', 'Verdana, Geneva, sans-serif']];
 const THEMES = { light: 'Светлая', paper: 'Бумага', dark: 'Тёмная' };
 const S = { theme: 'light', mode: 'pages', font: 'Georgia', fs: 19, lw: 34, two: false, toc: false, noAsk: false, lang: '' };
 const GAP = 80;
@@ -395,11 +395,18 @@ function turn(d) {
   showPart(to[0]); page = to[1]; draw();
   moved();
 }
-let wheelT = 0;
+let wheelT = 0, wheelE = 0, wheelD = 0;
+/** На Mac жест по тачпаду ещё около секунды шлёт события по инерции. Один жест листает один раз, новый узнаётся по паузе или рывку. */
+function gesture(e) {
+  const d = Math.abs(e.deltaY), fresh = e.timeStamp - wheelE > 120 || d > wheelD * 2 + 8 && e.timeStamp - wheelT > 260;
+  wheelE = e.timeStamp; wheelD = d;
+  return fresh;
+}
 stage.addEventListener('wheel', e => {
   if (e.ctrlKey) return e.preventDefault();
-  if (!paged() || e.target.closest('.pop') || Math.abs(e.deltaY) < 4) return;
+  if (!paged() || e.target.closest('.pop') || Math.abs(e.deltaY) < (MAC ? 1 : 4)) return;
   e.preventDefault();
+  if (MAC) { if (gesture(e)) { wheelT = e.timeStamp; turn(e.deltaY > 0 ? 1 : -1) } return }
   // Тачпад шлёт десятки мелких событий, а щелчок колеса одно крупное.
   if (e.timeStamp - wheelT < (Math.abs(e.deltaY) < 60 ? 260 : 60)) return;
   wheelT = e.timeStamp;
@@ -475,14 +482,27 @@ $('bTwo').onclick = twoPages;
 let full = false;
 const read = $('read'), bars = (top, low) => { read.classList.toggle('top', top); read.classList.toggle('low', low) };
 /** На весь экран: остаётся только текст. Кнопки и полоса выезжают, когда мышь у верхнего или нижнего края. */
-async function fullScreen(on = !full) {
+function bare(on) {
   full = on;
   document.activeElement?.blur();
   bars(false, false);
   read.classList.toggle('full', on); $('bFull').setAttribute('aria-pressed', on);
+}
+async function fullScreen(on = !full) {
+  bare(on);
   try { await window.__TAURI__.window.getCurrentWindow().setFullscreen(on) } catch (e) { say(F('Не получилось: {0}', e)) }
 }
 $('bFull').onclick = () => fullScreen();
+// На Mac весь экран включают и зелёной кнопкой окна, мимо программы.
+// Окно меняет размер с анимацией, поэтому проверяем и сразу, и когда она закончится.
+let wasFull = false, fullT = [];
+async function checkFull() {
+  const on = await window.__TAURI__.window.getCurrentWindow().isFullscreen();
+  if (on === wasFull) return;
+  wasFull = on;
+  if (!$('read').hidden && full !== on) bare(on);
+}
+if (MAC) addEventListener('resize', () => { fullT.forEach(clearTimeout); fullT = [0, 300, 1200].map(ms => setTimeout(checkFull, ms)) });
 addEventListener('mousemove', e => {
   if (!full || e.buttons) return;
   const c = read.classList, y = e.clientY;
@@ -568,17 +588,18 @@ document.querySelectorAll('[data-do]').forEach(b => b.onclick = () => DO[b.datas
 $('yes').onclick = async () => { try { await inv('associate'); ask = false; $('ask').hidden = true } catch (e) { say(F('Не получилось: {0}', e)) } };
 $('no').onclick = () => { S.noAsk = true; keep(); $('ask').hidden = true };
 addEventListener('keydown', e => {
-  const k = e.key, c = e.code, stop = f => { e.preventDefault(); f() }, t = e.target;
+  const k = e.key, c = e.code, ctrl = MAC ? e.metaKey : e.ctrlKey, stop = f => { e.preventDefault(); f() }, t = e.target;
   if (k === 'F1') return stop(() => e.repeat || DO.help());
   // Обновление страницы, печать и масштаб для программы бессмысленны.
-  if (k === 'F5' || k === 'F3' || k === 'F7' || e.ctrlKey && ['KeyR', 'KeyP', 'KeyG', 'Digit0'].includes(c)) return e.preventDefault();
-  if (e.ctrlKey && c === 'KeyO') return stop(pick);
+  if (k === 'F5' || k === 'F3' || k === 'F7' || ctrl && ['KeyR', 'KeyP', 'KeyG', 'Digit0'].includes(c)) return e.preventDefault();
+  if (MAC && ctrl && c === 'Slash') return stop(() => e.repeat || DO.help());
+  if (ctrl && c === 'KeyO') return stop(pick);
   // Удержание Esc не должно закрывать всё подряд.
   if (k === 'Escape') return stop(() => e.repeat || escape());
-  if (k === 'F9') return stop(() => e.repeat || $('read').hidden || twoPages());
-  if (k === 'F11') return stop(() => e.repeat || $('read').hidden || fullScreen());
+  if (k === 'F9' || MAC && ctrl && c === 'Digit2') return stop(() => e.repeat || $('read').hidden || twoPages());
+  if (k === 'F11' || MAC && ctrl && e.ctrlKey && c === 'KeyF') return stop(() => e.repeat || $('read').hidden || fullScreen());
   if ($('read').hidden || e.altKey) return;
-  if (e.ctrlKey) {
+  if (ctrl) {
     if (c === 'KeyF') stop(() => open_ === 'find' ? ($('q').focus(), $('q').select()) : toggle('find'));
     else if (c === 'KeyT') stop(() => toggle('toc'));
     else if (k === '+' || k === '=') stop(() => size(1));
@@ -597,14 +618,17 @@ let sizeT;
 new ResizeObserver(() => { clearTimeout(sizeT); sizeT = setTimeout(layout, 60) }).observe(stage);
 
 (async () => {
+  // Книгу могут прислать, пока окно ещё готовится.
+  let first = '', ready = false;
+  await window.__TAURI__.event.listen('open-file', e => { if (ready) open(e.payload); else first = e.payload });
   const s = await inv('start');
   Object.assign(S, s.settings); appName = s.name; ask = s.ask;
   if (!THEMES[S.theme]) S.theme = 'light';
-  // Язык новичка берётся из Windows. Кто пользовался программой до появления английского, остаётся на русском.
+  // Язык новичка берётся из системы. Кто пользовался программой до появления английского, остаётся на русском.
   LANG = S.lang || (s.settings || (await inv('shelf')).length || (navigator.languages || [navigator.language]).some(l => /^(ru|uk|be|kk)/i.test(l)) ? 'ru' : 'en');
   if (!S.lang) { S.lang = LANG; keep() }
   await words();
   look();
-  window.__TAURI__.event.listen('open-file', e => open(e.payload));
-  if (s.file) await open(s.file); else await shelf();
+  ready = true; first ||= s.file;
+  if (first) await open(first); else await shelf();
 })();

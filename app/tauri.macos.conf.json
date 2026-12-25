@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "icon": ["icons/icon.icns", "icons/icon.png"],
+    "category": "Reference",
+    "copyright": "MIT, Andrei",
+    "fileAssociations": [
+      { "ext": ["fb2"], "name": "FB2", "role": "Viewer", "rank": "Default" },
+      { "ext": ["zip"], "name": "ZIP", "role": "Viewer", "rank": "Alternate" }
+    ],
+    "macOS": { "minimumSystemVersion": "12.0", "signingIdentity": "-" }
+  }
+}

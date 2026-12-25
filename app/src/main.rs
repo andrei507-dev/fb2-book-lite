@@ -2,6 +2,8 @@
 
 mod assoc;
 mod help;
+#[cfg(target_os = "macos")]
+mod mac;
 
 use fb2read::book::{self, Book, Pic};
 use fb2read::shelf::{Entry, Shelf};
@@ -37,6 +39,8 @@ fn t(ru: &'static str, en: &'static str) -> &'static str {
 fn set_lang(app: AppHandle, en: bool) {
     // Открытая справка осталась бы на прежнем языке.
     if ENGLISH.swap(en, Ordering::Relaxed) != en {
+        #[cfg(target_os = "macos")]
+        let _ = mac::menu(&app);
         help::close_help(app);
     }
 }
@@ -46,6 +50,9 @@ fn name(app: &AppHandle) -> String {
     app.config().product_name.clone().unwrap_or_default()
 }
 
+/// Mac передаёт книгу событием, а не в командной строке, и при запуске оно приходит раньше, чем готово окно.
+static WAITING: Mutex<Option<PathBuf>> = Mutex::new(None);
+
 /// Книга, с которой запустили программу. При запуске из Проводника путь полный, из консоли может быть коротким.
 fn given(args: &[String], dir: &Path) -> Option<PathBuf> {
     args.get(1).map(|a| dir.join(a)).filter(|p| p.is_file())
@@ -54,7 +61,7 @@ fn given(args: &[String], dir: &Path) -> Option<PathBuf> {
 #[tauri::command(async)]
 fn start(app: AppHandle, r: State<Reader>) -> Value {
     let args: Vec<String> = std::env::args_os().map(|a| a.to_string_lossy().into_owned()).collect();
-    let file = given(&args, &std::env::current_dir().unwrap_or_default());
+    let file = given(&args, &std::env::current_dir().unwrap_or_default()).or_else(|| lock(&WAITING).take());
     json!({ "name": name(&app), "settings": lock(&r.shelf).settings(), "file": file, "ask": assoc::wanted() })
 }
 
@@ -184,16 +191,24 @@ fn main() {
                 .min_inner_size(720.0, 520.0)
                 .center()
                 .build()?;
+            #[cfg(target_os = "macos")]
+            mac::setup(app.handle(), &main)?;
             // Справка закрывается вместе с программой.
             let app = app.handle().clone();
             let saver = app.clone();
             main.on_window_event(move |e| {
                 // Из режима на весь экран сначала выходим, иначе размер экрана запомнится как размер окна.
                 if let (tauri::WindowEvent::CloseRequested { api, .. }, Some(w)) = (e, app.get_webview_window("main")) {
-                    if w.is_fullscreen().unwrap_or(false) && w.set_fullscreen(false).is_ok() {
+                    // На Mac выход из этого режима идёт с анимацией, ждать его незачем: окно и так во весь экран.
+                    if !cfg!(target_os = "macos") && w.is_fullscreen().unwrap_or(false) && w.set_fullscreen(false).is_ok() {
                         api.prevent_close();
                         let _ = w.close();
                     }
+                }
+                // После режима на весь экран окно Mac перестаёт отдавать клавиши странице. Это событие приходит последним.
+                #[cfg(target_os = "macos")]
+                if let (tauri::WindowEvent::Resized(_), Some(w)) = (e, app.get_webview_window("main")) {
+                    let _ = AsRef::<tauri::Webview>::as_ref(&w).set_focus();
                 }
                 if let (tauri::WindowEvent::Destroyed, Some(w)) = (e, app.get_webview_window("help")) {
                     let _ = w.destroy();
@@ -208,9 +223,17 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("не удалось запустить окно программы");
-    app.run(|app, e| {
-        if let RunEvent::Exit = e {
+    app.run(|app, e| match e {
+        RunEvent::Exit => {
             let _ = lock(&app.state::<Reader>().shelf).save();
         }
+        #[cfg(target_os = "macos")]
+        RunEvent::Opened { urls } => {
+            if let Some(f) = urls.iter().find_map(|u| u.to_file_path().ok()) {
+                *lock(&WAITING) = Some(f.clone());
+                let _ = app.emit_to("main", "open-file", f);
+            }
+        }
+        _ => {}
     });
 }
