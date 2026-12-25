@@ -8,6 +8,7 @@ use fb2read::shelf::{Entry, Shelf};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::http::Response;
@@ -23,6 +24,21 @@ struct Reader {
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Язык окон, которые открывает Rust. Главное окно переводит себя само: см. ui/en.js.
+static ENGLISH: AtomicBool = AtomicBool::new(false);
+
+fn t(ru: &'static str, en: &'static str) -> &'static str {
+    if ENGLISH.load(Ordering::Relaxed) { en } else { ru }
+}
+
+#[tauri::command(async)]
+fn set_lang(app: AppHandle, en: bool) {
+    // Открытая справка осталась бы на прежнем языке.
+    if ENGLISH.swap(en, Ordering::Relaxed) != en {
+        help::close_help(app);
+    }
 }
 
 /// Имя программы задано в одном месте: productName в tauri.conf.json.
@@ -88,7 +104,7 @@ fn open_book(r: State<Reader>, path: PathBuf, was: Option<String>) -> Result<Ope
 
 #[tauri::command(async)]
 fn pick_open(app: AppHandle, window: tauri::WebviewWindow) -> Option<PathBuf> {
-    let f = app.dialog().file().set_parent(&window).add_filter("Книги fb2 и zip", &["fb2", "zip"]).blocking_pick_file()?;
+    let f = app.dialog().file().set_parent(&window).add_filter(t("Книги fb2 и zip", "Books (fb2, zip)"), &["fb2", "zip"]).blocking_pick_file()?;
     f.into_path().ok()
 }
 
@@ -158,7 +174,7 @@ fn main() {
             None => Response::builder().status(404).body(vec![]).unwrap(),
         })
         .invoke_handler(tauri::generate_handler![
-            start, shelf, open_book, pick_open, place, hide, clear_shelf, restore_shelf, save_settings, assoc::associate, help::open_help, help::close_help
+            start, set_lang, shelf, open_book, pick_open, place, hide, clear_shelf, restore_shelf, save_settings, assoc::associate, help::open_help, help::close_help
         ])
         .setup(|app| {
             app.manage(Reader { shelf: Mutex::new(Shelf::load(&app.path().app_data_dir()?)), pics: Mutex::default() });

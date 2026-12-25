@@ -5,17 +5,54 @@ const el = (t, c, ...k) => { const e = document.createElement(t); if (c) e.class
 const ic = n => { const t = document.createElement('template'); t.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`; return t.content.firstChild };
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 
+/* ---------- язык ---------- */
+// Русская надпись служит ключом, английские лежат в en.js.
+let LANG = 'ru';
+const L = s => LANG === 'en' ? EN[s] ?? s : s;
+const F = (s, ...a) => L(s).replace(/\{(\d)\}/g, (_, n) => a[n]);
+/** Сообщение из Rust: там текст всегда русский. */
+const R = s => {
+  s = String(s);
+  if (LANG !== 'en') return s;
+  for (const [re, to] of EN_MSG) if (re.test(s)) return s.replace(re, to);
+  return L(s);
+};
+// Надписи из index.html запоминаются один раз, пока окно ещё пустое.
+const marks = [], RU = /[А-Яа-яЁё]/;
+for (const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); w.nextNode();) {
+  const n = w.currentNode, s = n.data.trim();
+  if (RU.test(s)) marks.push([v => n.data = n.data.replace(n.data.trim(), () => v), s]);
+}
+for (const a of ['title', 'aria-label'])
+  document.querySelectorAll(`[${a}]`).forEach(e => { const s = e.getAttribute(a); if (RU.test(s)) marks.push([v => e.setAttribute(a, v), s]) });
+function words() {
+  document.documentElement.lang = LANG;
+  marks.forEach(([put, s]) => put(L(s)));
+  $('lang').textContent = LANG === 'en' ? 'Русский' : 'English';
+  $('lang').title = LANG === 'en' ? 'Переключить на русский' : 'Switch to English';
+  $('lang').lang = LANG === 'en' ? 'ru' : 'en';
+  return inv('set_lang', { en: LANG === 'en' });
+}
+$('lang').onclick = () => {
+  S.lang = LANG = LANG === 'en' ? 'ru' : 'en';
+  $('toast').hidden = true;
+  keep(); words(); look();
+  $('toc').firstChild.textContent = L(B.toc[0].t);
+  if (open_ === 'find') find();
+  shown();
+};
+
 /* ---------- настройки ---------- */
 const FONTS = [['Georgia', 'Georgia, "Times New Roman", serif'], ['Cambria', 'Cambria, Georgia, serif'], ['Times New Roman', '"Times New Roman", Times, serif'], ['Segoe UI', '"Segoe UI", system-ui, sans-serif'], ['Verdana', 'Verdana, Geneva, sans-serif']];
 const THEMES = { light: 'Светлая', paper: 'Бумага', dark: 'Тёмная' };
-const S = { theme: 'light', mode: 'pages', font: 'Georgia', fs: 19, lw: 34, two: false, toc: false, noAsk: false };
+const S = { theme: 'light', mode: 'pages', font: 'Georgia', fs: 19, lw: 34, two: false, toc: false, noAsk: false, lang: '' };
 const GAP = 80;
 let appName = '', ask = false;
 const keep = () => inv('save_settings', { settings: S });
 
 function look() {
   document.documentElement.dataset.theme = S.theme;
-  $('theme').lastChild.textContent = THEMES[S.theme];
+  $('theme').lastChild.textContent = L(THEMES[S.theme]);
   document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeSet === S.theme));
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
   [...$('fonts').children].forEach(b => b.setAttribute('aria-pressed', b.textContent === S.font));
@@ -36,7 +73,7 @@ const size = d => set('fs', clamp(S.fs + d, 13, 40));
 let toastT;
 function say(t, act = 'Понятно', f) {
   $('toast').firstChild.textContent = t; $('toast').hidden = false;
-  $('toast').lastChild.textContent = act;
+  $('toast').lastChild.textContent = L(act);
   $('toast').lastChild.onclick = () => { $('toast').hidden = true; f?.() };
   clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 9000);
 }
@@ -45,16 +82,17 @@ function say(t, act = 'Понятно', f) {
 const DAY = 864e5;
 function when(sec) {
   const d = new Date(sec * 1000), now = new Date(), n = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / DAY);
-  return n <= 0 ? 'сегодня' : n === 1 ? 'вчера' : d.toLocaleDateString('ru', { day: 'numeric', month: 'long', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) }).replace(/ г\.$/, '');
+  return n <= 0 ? L('сегодня') : n === 1 ? L('вчера') : d.toLocaleDateString(LANG, { day: 'numeric', month: 'long', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) }).replace(/ г\.$/, '');
 }
 function cover(b) {
   const box = el('span', 'pic'), i = el('img');
   // Нет обложки: вместо неё название.
-  i.onerror = () => box.replaceChildren(el('span', 'plain', b.title));
+  i.onerror = () => box.replaceChildren(el('span', 'plain', named(b.title)));
   i.alt = ''; i.src = url('cover/' + b.id);
   box.append(i);
   return box;
 }
+const named = t => t === 'Без названия' ? L(t) : t;
 const meter = p => { const m = el('span', 'meter', el('i')); m.style.display = 'block'; m.firstChild.style.width = p + '%'; return m };
 const openCard = b => b.lost ? locate(b) : open(b.path);
 async function locate(b) {
@@ -71,20 +109,20 @@ async function shelf() {
   $('none').hidden = !!first;
   $('ask').hidden = !ask || S.noAsk;
   if (first) {
-    const go = el('button', 'go', first.lost ? 'Указать, где файл' : 'Читать дальше');
+    const go = el('button', 'go', first.lost ? L('Указать, где файл') : L('Читать дальше'));
     go.onclick = () => openCard(first);
-    const info = el('div', 'far', el('p', '', first.lost ? 'Файл перенесли' : first.chapter), meter(first.pct), el('p', '', first.pct >= 100 ? 'Прочитана' : `Прочитано ${first.pct} %`));
-    $('now').replaceChildren(cover(first), el('div', '', el('h1', '', first.title), el('p', '', first.author)), info, go);
-    $('lastT').textContent = l.length < 2 ? 'Здесь встанут другие книги, которые вы откроете' : 'Последние книги';
+    const info = el('div', 'far', el('p', '', first.lost ? L('Файл перенесли') : first.chapter === 'Обложка и описание' ? L('Обложка и описание') : first.chapter), meter(first.pct), el('p', '', first.pct >= 100 ? L('Прочитана') : F('Прочитано {0} %', first.pct)));
+    $('now').replaceChildren(cover(first), el('div', '', el('h1', '', named(first.title)), el('p', '', first.author)), info, go);
+    $('lastT').textContent = l.length < 2 ? L('Здесь встанут другие книги, которые вы откроете') : L('Последние книги');
     go.focus({ preventScroll: true });
   }
   $('grid').replaceChildren(...l.slice(1).map(b => {
-    const o = el('button', 'open', cover(b), el('b', '', b.title), el('small', '', b.author));
-    if (b.lost) o.append(el('small', 'bad', 'Файл перенесли. Указать, где он'));
-    else o.append(meter(b.pct), el('small', '', b.pct >= 100 ? 'Прочитана, ' + when(b.when) : b.pct ? `${b.pct} %, ${when(b.when)}` : 'Открыта ' + when(b.when)));
+    const o = el('button', 'open', cover(b), el('b', '', named(b.title)), el('small', '', b.author));
+    if (b.lost) o.append(el('small', 'bad', L('Файл перенесли. Указать, где он')));
+    else o.append(meter(b.pct), el('small', '', b.pct >= 100 ? F('Прочитана, {0}', when(b.when)) : b.pct ? F('{0} %, {1}', b.pct, when(b.when)) : F('Открыта {0}', when(b.when))));
     o.onclick = () => openCard(b);
     const x = el('button', 'off', ic('x'));
-    x.title = 'Убрать с полки'; x.setAttribute('aria-label', 'Убрать с полки: ' + b.title);
+    x.title = L('Убрать с полки'); x.setAttribute('aria-label', F('Убрать с полки: {0}', named(b.title)));
     x.onclick = async () => { await inv('hide', { id: b.id }); shelf() };
     return el('div', 'book', o, x);
   }));
@@ -92,7 +130,7 @@ async function shelf() {
 $('clear').onclick = async () => {
   const ids = await inv('clear_shelf');
   await shelf();
-  say('Полка пуста. Файлы книг и место в каждой из них остались.', 'Вернуть книги', async () => { await inv('restore_shelf', { ids }); if (!$('home').hidden) shelf() });
+  say(L('Полка пуста. Файлы книг и место в каждой из них остались.'), 'Вернуть книги', async () => { await inv('restore_shelf', { ids }); if (!$('home').hidden) shelf() });
 };
 const title = t => window.__TAURI__.window?.getCurrentWindow().setTitle(t);
 
@@ -111,11 +149,21 @@ async function open(path, was) {
     if (B) flush();
     const r = await inv('open_book', { path, was });
     show(r);
-    if (r.book.warnings.length) say(r.book.warnings.join(' '));
+    if (r.book.warnings.length) say(r.book.warnings.map(R).join(' '));
   } catch (e) {
-    say(String(e));
+    say(R(e));
     if ($('read').hidden) shelf();
   } finally { busy = false }
+}
+/** Слова, которые вписала в книгу сама программа. Примечания и комментарии в русской книге остаются русскими. */
+function ours(book) {
+  if (LANG !== 'en') return;
+  const tr = e => { if (EN[e.textContent]) e.textContent = L(e.textContent) };
+  view.querySelectorAll('.lost, .front p.name').forEach(tr);
+  if (/^(ru|uk|be|$)/i.test(book.lang)) return;
+  const mine = ['Примечания', 'Комментарии'];
+  view.querySelectorAll('.title p').forEach(e => { if (mine.includes(e.textContent)) tr(e) });
+  book.toc.forEach(h => { if (mine.includes(h.t)) h.t = L(h.t) });
 }
 const pics = e => e.querySelectorAll('img[data-n]').forEach(i => i.src = url(`pic/${B.id}/${i.dataset.n}`));
 function show({ book, b, o }) {
@@ -126,15 +174,16 @@ function show({ book, b, o }) {
   parts = book.parts.map(h => { const e = el('div', 'txt'); e.innerHTML = h; const l = e.querySelectorAll('[data-b]'); return { e, from: +l[0].dataset.b, n: l.length, pages: 0 } });
   view.replaceChildren(...parts.map(p => p.e));
   delete book.parts;
+  ours(book);
   pics(view);
   blocks = [...view.querySelectorAll('[data-b]')];
   let sum = 0;
   before = blocks.map(e => { const s = sum; sum += e.textContent.length + 1; return s });
   before.push(sum);
-  $('bookT').textContent = book.title; $('bookA').textContent = book.author;
-  title(book.title + ' – ' + appName);
+  $('bookT').textContent = named(book.title); $('bookA').textContent = book.author;
+  title(named(book.title) + ' – ' + appName);
   $('toc').replaceChildren(...book.toc.map((h, i) => {
-    const e = el('button', '', h.t);
+    const e = el('button', '', i ? h.t : L(h.t));
     e.style.paddingLeft = 10 + Math.min(h.d, 5) * 16 + 'px';
     e.onclick = () => { mark(); go({ b: h.b, o: 0 }) };
     return e;
@@ -286,13 +335,14 @@ function shown() {
   const all = before[blocks.length], pos = before[at.b] + at.o, end = paged() ? !near(lastShown(), 1) : view.scrollTop >= bottom() - 2;
   chap = chapter();
   pct = finished() ? 100 : clamp(Math.floor(pos / before[B.end + 1] * 100), 0, 99);
-  $('where').textContent = B.toc[chap].t;
+  $('where').textContent = chap ? B.toc[chap].t : L(B.toc[0].t);
   const ready = paged() && parts.every(p => p.pages);
   const num = ([n, g]) => parts.slice(0, n).reduce((s, p) => s + p.pages, g + 1);
   if (ready) {
     const a = num([part, page]), z = num(lastShown());
-    $('count').textContent = `${a === z ? 'Страница ' + a : `Страницы ${a}–${z}`} из ${parts.reduce((s, p) => s + p.pages, 0)}`;
-  } else $('count').textContent = `Прочитано ${pct} %`;
+    const all = parts.reduce((s, p) => s + p.pages, 0);
+    $('count').textContent = a === z ? F('Страница {0} из {1}', a, all) : F('Страницы {0} из {1}', a + '–' + z, all);
+  } else $('count').textContent = F('Прочитано {0} %', pct);
   if (document.activeElement !== $('seek') || last !== 'seek') $('seek').value = end ? 1000 : Math.round(pos / all * 1000);
   const t = $('toc'), on = t.querySelector('.on'), now = t.children[chap];
   if (on !== now) { on?.classList.remove('on'); now.classList.add('on'); now.scrollIntoView({ block: 'nearest' }) }
@@ -371,7 +421,7 @@ pop.lastElementChild.onclick = closeNote;
 function follow(a) {
   const to = a.dataset.to, text = a.classList.contains('ref') && B.notes[to];
   if (!text) {
-    if (B.ids[to] == null) return say('В файле нет места, на которое ведёт эта ссылка.');
+    if (B.ids[to] == null) return say(L('В файле нет места, на которое ведёт эта ссылка.'));
     mark(); return go({ b: B.ids[to], o: 0 });
   }
   const from = pop.contains(a) ? pop : a, r = from.getBoundingClientRect(), o = stage.getBoundingClientRect();
@@ -420,7 +470,7 @@ $('fonts').append(...FONTS.map(([n, f]) => { const b = el('button', '', n); b.st
 $('theme').onclick = () => { const k = Object.keys(THEMES); set('theme', k[(k.indexOf(S.theme) + 1) % k.length]) };
 
 /* ---------- две страницы и весь экран ---------- */
-const twoPages = () => { if (!paged()) return say('Две страницы рядом видны только при листании страницами. Его можно включить в окошке «Вид».'); set('two', !S.two); if (S.two && !two) say('Для двух страниц здесь мало места. Расширьте окно, закройте панель или уменьшите буквы.') };
+const twoPages = () => { if (!paged()) return say(L('Две страницы рядом видны только при листании страницами. Его можно включить в окошке «Вид».')); set('two', !S.two); if (S.two && !two) say(L('Для двух страниц здесь мало места. Расширьте окно, закройте панель или уменьшите буквы.')) };
 $('bTwo').onclick = twoPages;
 let full = false;
 const read = $('read'), bars = (top, low) => { read.classList.toggle('top', top); read.classList.toggle('low', low) };
@@ -430,7 +480,7 @@ async function fullScreen(on = !full) {
   document.activeElement?.blur();
   bars(false, false);
   read.classList.toggle('full', on); $('bFull').setAttribute('aria-pressed', on);
-  try { await window.__TAURI__.window.getCurrentWindow().setFullscreen(on) } catch (e) { say('Не получилось: ' + e) }
+  try { await window.__TAURI__.window.getCurrentWindow().setFullscreen(on) } catch (e) { say(F('Не получилось: {0}', e)) }
 }
 $('bFull').onclick = () => fullScreen();
 addEventListener('mousemove', e => {
@@ -476,15 +526,15 @@ function find() {
   $('hits').replaceChildren(...hits.slice(0, MAX).map((h, i) => {
     while (c + 1 < B.toc.length && B.toc[c + 1].b <= h.b) c++;
     const t = blocks[h.b].textContent, from = h.o > 30 ? t.indexOf(' ', h.o - 30) + 1 : 0, a = from > h.o ? h.o : from;
-    const e = el('button', '', el('small', '', B.toc[c].t), (a ? '…' : '') + t.slice(a, h.o), el('mark', '', t.slice(h.o, h.o + h.n)), t.slice(h.o + h.n, h.o + h.n + 40) + (t.length > h.o + h.n + 40 ? '…' : ''));
+    const e = el('button', '', el('small', '', c ? B.toc[c].t : L(B.toc[0].t)), (a ? '…' : '') + t.slice(a, h.o), el('mark', '', t.slice(h.o, h.o + h.n)), t.slice(h.o + h.n, h.o + h.n + 40) + (t.length > h.o + h.n + 40 ? '…' : ''));
     e.onclick = () => toHit(i);
     return e;
-  }), ...(hits.length > MAX ? [el('p', 'more', `Показаны первые ${MAX}. Остальные листайте стрелками выше.`)] : []));
+  }), ...(hits.length > MAX ? [el('p', 'more', F('Показаны первые {0}. Остальные листайте стрелками выше.', MAX))] : []));
   count();
   paint(hits.slice(0, 5000));
 }
 function count(on) {
-  $('found').textContent = hits.length ? (on ? `${hit + 1} из ${hits.length}` : `Найдено: ${hits.length}`) : 'Ничего не найдено';
+  $('found').textContent = hits.length ? (on ? F('{0} из {1}', hit + 1, hits.length) : F('Найдено: {0}', hits.length)) : L('Ничего не найдено');
   $('hitP').disabled = $('hitN').disabled = !hits.length;
   $('hits').querySelector('.on')?.classList.remove('on');
   const e = on && hit < MAX && $('hits').children[hit];
@@ -508,14 +558,14 @@ $('hitP').onclick = () => nextHit(-1);
 /* ---------- справка ---------- */
 // Какой раздел справки относится к месту, где сейчас пользователь.
 const TOPICS = { home: 'shelf', none: 'start', about: 'about', note: 'notes', look: 'look', toc: 'toc', find: 'find', read: 'read' };
-const help = p => inv('open_help', { topic: TOPICS[p], theme: S.theme }).catch(e => say('Справка не открылась: ' + e));
+const help = p => inv('open_help', { topic: TOPICS[p], theme: S.theme }).catch(e => say(F('Справка не открылась: {0}', e)));
 const place = () => $('read').hidden ? $('none').hidden ? 'home' : 'none' : !pop.hidden ? 'note' : !$('pLook').hidden ? 'look' : open_ || 'read';
 
 /* ---------- общее ---------- */
 async function pick() { const p = await inv('pick_open'); if (p) open(p) }
 const DO = { open: pick, shelf, help: () => help(place()), about: () => help('about') };
 document.querySelectorAll('[data-do]').forEach(b => b.onclick = () => DO[b.dataset.do]());
-$('yes').onclick = async () => { try { await inv('associate'); ask = false; $('ask').hidden = true } catch (e) { say('Не получилось: ' + e) } };
+$('yes').onclick = async () => { try { await inv('associate'); ask = false; $('ask').hidden = true } catch (e) { say(F('Не получилось: {0}', e)) } };
 $('no').onclick = () => { S.noAsk = true; keep(); $('ask').hidden = true };
 addEventListener('keydown', e => {
   const k = e.key, c = e.code, stop = f => { e.preventDefault(); f() }, t = e.target;
@@ -550,6 +600,10 @@ new ResizeObserver(() => { clearTimeout(sizeT); sizeT = setTimeout(layout, 60) }
   const s = await inv('start');
   Object.assign(S, s.settings); appName = s.name; ask = s.ask;
   if (!THEMES[S.theme]) S.theme = 'light';
+  // Язык новичка берётся из Windows. Кто пользовался программой до появления английского, остаётся на русском.
+  LANG = S.lang || (s.settings || (await inv('shelf')).length || (navigator.languages || [navigator.language]).some(l => /^(ru|uk|be|kk)/i.test(l)) ? 'ru' : 'en');
+  if (!S.lang) { S.lang = LANG; keep() }
+  await words();
   look();
   window.__TAURI__.event.listen('open-file', e => open(e.payload));
   if (s.file) await open(s.file); else await shelf();

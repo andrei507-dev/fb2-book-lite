@@ -125,7 +125,9 @@ mark.cur{outline:2px solid var(--coral)}
 .foot input{flex:1;accent-color:var(--btn);height:36px}
 .look{flex:0 0 310px;border-left:1px solid var(--line);background:var(--paper);display:flex;flex-direction:column;min-height:0}
 .look .head{display:flex;align-items:center;padding:10px 8px 2px 20px}.look .head h2{flex:1;font-size:18px;font-weight:600}
-.look .in{overflow:auto;padding:4px 20px 20px;display:flex;flex-direction:column;gap:13px}
+.look .tongue{display:flex;justify-content:flex-end;padding:2px 16px 6px;flex:none}
+.look .tongue .link{color:var(--soft)}.look .tongue .link:hover{color:var(--ink)}
+.look .in{flex:1;overflow:auto;padding:4px 20px 20px;display:flex;flex-direction:column;gap:13px}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .sw{border:1px solid var(--line);min-height:64px;padding:6px}
 .sw b{display:block;font:600 20px/1.2 Georgia,serif}

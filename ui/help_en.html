@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Help</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="help.css">
+</head>
+<body>
+<nav id="topics" aria-label="Help topics"></nav>
+<main id="page" tabindex="0">
+
+<section id="h-start"><h1>Getting started</h1><p>The program reads fb2 books, including those inside a zip archive. Click “Open a book” and choose a file. The book goes on the shelf.</p><h2>With a double click</h2><p>Say yes to the question at the bottom of the shelf and confirm the choice in the Windows dialog. After that, fb2 files open right here.</p><p>If you said no, you can do it later: right-click a book, choose “Open with”, pick the program and click “Always”.</p><p>Zip archives still open in File Explorer on a double click, as they should. To read a book in an archive, right-click the file and choose “Open with”.</p><h2>Opening this help</h2><p>Use the “Help” button or press <kbd>F1</kbd>. Help opens at the topic for the place you are in. You can keep its window open next to the program, <kbd>Esc</kbd> closes it.</p></section>
+
+<section id="h-shelf"><h1>Shelf</h1><p>The shelf holds your recent books. The one you read last is on the left. Click a cover to open the book where you stopped.</p><ul><li>The cross removes a book from the shelf. The file itself stays where it is.</li><li>The “Clear” button removes all books from the shelf. The files and your place in each book are kept: open a book again and it continues where you stopped. If you clicked by mistake, choose “Undo” in the message at the bottom.</li><li>If a file has moved, the program asks where it is now. Your place in the book is not lost.</li></ul></section>
+
+<section id="h-read"><h1>Reading and turning pages</h1><p>You can turn pages or scroll. Choose the way you like in the “View” panel.</p><ul><li>The <kbd>←</kbd> and <kbd>→</kbd> arrows go one page back and forward. The mouse wheel and the <kbd>PgUp</kbd>, <kbd>PgDn</kbd> keys do the same. When scrolling, they move the text.</li><li>Clicking the text does not turn the page.</li><li>The bar at the bottom shows your place in the book. Drag it to move forward or back.</li></ul><h2>Going back</h2><p>After a jump from the contents, search or the bar at the bottom, press <kbd>Backspace</kbd> to return to where you were reading. Each press goes back one jump.</p><h2>Two pages side by side</h2><p>Use the open book button to the left of “View” or press <kbd>F9</kbd>. Press again to return to one page. The arrows and the wheel then turn both pages at once. The button does nothing when scrolling. If the window is too narrow, one page is shown.</p><h2>Full screen</h2><p>Use the button with four corners or press <kbd>F11</kbd>. Only the text stays on the screen. Move the mouse to the top edge to see the buttons, or to the bottom edge to see the bar with your place in the book.</p><p><kbd>Esc</kbd> closes things one by one: first the footnote or panel, then full screen, then the second page, and then it returns to the shelf. <kbd>Esc</kbd> never closes the program itself.</p></section>
+
+<section id="h-toc"><h1>Contents</h1><p>Use the “Contents” button or press <kbd>Ctrl+T</kbd>. Click a line to go to the chapter, the open chapter is highlighted.</p><h2>From the keyboard</h2><ul><li><kbd>↓</kbd> goes to the next item in the contents.</li><li><kbd>↑</kbd> goes to the start of the open chapter, and from there to the previous item.</li><li><kbd>Backspace</kbd> takes you back if you pressed a key by mistake.</li></ul></section>
+
+<section id="h-notes"><h1>Footnotes</h1><p>Click a number in the text and the footnote appears next to it. To close it, click anywhere or press <kbd>Esc</kbd>.</p></section>
+
+<section id="h-find"><h1>Search the book</h1><p>Use the “Search” button or press <kbd>Ctrl+F</kbd>. Capital and small letters are treated the same. <kbd>Enter</kbd> goes to the next match, <kbd>Shift+Enter</kbd> to the previous one.</p></section>
+
+<section id="h-look"><h1>View</h1><p>Choose the theme, font, letter size, line width and reading mode here. Changes apply at once and to all books.</p><h2>Language</h2><p>The underlined word at the bottom right switches the program between English and Russian. The text of the book does not change.</p></section>
+
+<section id="h-keys"><h1>Keys</h1><table><tbody><tr><td><kbd>→</kbd> <kbd>PgDn</kbd></td><td>Next page</td></tr><tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Previous page</td></tr><tr><td><kbd>↓</kbd></td><td>Next item in the contents</td></tr><tr><td><kbd>↑</kbd></td><td>Start of the chapter, then the previous item</td></tr><tr><td><kbd>Backspace</kbd></td><td>Return to where you were reading</td></tr><tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>Start and end of the book</td></tr><tr><td><kbd>Ctrl+O</kbd></td><td>Open a book</td></tr><tr><td><kbd>Ctrl+T</kbd></td><td>Contents</td></tr><tr><td><kbd>Ctrl+F</kbd></td><td>Search</td></tr><tr><td><kbd>Ctrl++</kbd> <kbd>Ctrl+−</kbd></td><td>Letter size</td></tr><tr><td><kbd>F9</kbd></td><td>Two pages side by side, on and off</td></tr><tr><td><kbd>F11</kbd></td><td>Full screen, on and off</td></tr><tr><td><kbd>Esc</kbd></td><td>Close the footnote or panel, leave full screen, hide the second page, return to the shelf</td></tr><tr><td><kbd>F1</kbd></td><td>Help</td></tr></tbody></table></section>
+
+<section id="h-about"><h1>About</h1><p><b data-app></b>, version <span data-ver></span>.</p><p>A simple reader for fb2 books. No installation needed. The program works offline and never sends your books anywhere.</p><h2>Who made it</h2><p>Idea, testing and all decisions: Andrei. The code is written in Rust together with Claude, an assistant by Anthropic.</p><h2>License</h2><p>The program is free, under the MIT license: you may use, change and share it as long as you keep the author’s name. There is no warranty.</p><h2>What is inside</h2><ul><li>The window is built with Tauri and the WebView2 component. Windows 11 already has it, on Windows 10 you sometimes need to install it.</li><li>The shelf and your places in books are stored in the folder <code>%APPDATA%\ru.fb2lite.reader</code>.</li></ul></section>
+</main>
+<script src="help.js"></script>
+</body>
+</html>

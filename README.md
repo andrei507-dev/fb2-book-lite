@@ -13,6 +13,7 @@
 - **Листание** страницами или прокруткой, оглавление, обложка, сноски по щелчку, поиск.
 - **Две страницы рядом** и режим **на весь экран**.
 - **Вид:** светлая, тёмная и бумажная темы, пять шрифтов, размер букв и ширина строки.
+- **Два языка:** русский и английский, переключаются в открытой книге: «Вид», подчёркнутое слово справа внизу.
 
 Подробная справка встроена в программу: кнопка «Справка» или F1.
 
@@ -45,13 +46,13 @@
 
 - Закладок и заметок.
 - Других форматов: epub, txt и pdf не открываются.
-- Версии для Mac и Linux, интерфейс только на русском.
+- Версии для Mac и Linux.
 
 ## Что где лежит
 
 - `core` – чтение книг и память о месте. От окна не зависит, поэтому этой частью сможет пользоваться и другая программа.
 - `app` – программа Windows на Tauri: окна, файлы, двойной щелчок.
-- `ui` – само окно: `index.html`, `style.css`, `app.js` и справка `help.html`. Сборщик не нужен.
+- `ui` – само окно: `index.html`, `style.css`, `app.js`, справка `help.html` и английские тексты `en.js`, `help_en.html`. Сборщик не нужен.
 
 ## Сборка
 
@@ -85,6 +86,6 @@ cargo build --release -p fb2-book
 
 ## English summary
 
-FB2 Book Lite is a small Windows reader for fb2 e-books, also inside zip archives. It has a shelf of recent books and remembers your place in each one, one or two pages side by side or continuous scrolling, full screen, table of contents, pop-up footnotes, search, light, paper and dark themes, and built-in help. It works offline. The interface is in Russian.
+FB2 Book Lite is a small Windows reader for fb2 e-books, also inside zip archives. It has a shelf of recent books and remembers your place in each one, one or two pages side by side or continuous scrolling, full screen, table of contents, pop-up footnotes, search, light, paper and dark themes, and built-in help. It works offline. The interface and the help are available in English and Russian: open a book, click “View” and switch the language at the bottom right of the panel.
 
 Download the zip from [Releases](../../releases), unpack and run, no installation needed. The app is not code-signed, so Windows may show a SmartScreen warning on first start. To build it yourself: install [Rust](https://rustup.rs) and Visual Studio Build Tools, then run `cargo build --release -p fb2-book`. License: [MIT](LICENSE).
