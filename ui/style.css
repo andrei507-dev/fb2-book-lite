@@ -156,8 +156,8 @@ mark.cur{outline:2px solid var(--coral)}
 .full>.foot{bottom:0;transform:translateY(100%)}
 .full.top>.bar,.full.low>.foot{transform:none;visibility:visible;box-shadow:0 0 18px #0004}
 /* Тонкая полоска прогресса: видна, пока спрятана обычная */
-.hair{display:none;position:absolute;left:0;right:0;bottom:0;height:2px;z-index:4;pointer-events:none;background:color-mix(in srgb,var(--ink) 9%,transparent)}
-.hair i{display:block;height:100%;background:var(--btn);opacity:.5;transition:width .2s}
+.hair{display:none;position:absolute;left:0;right:0;bottom:0;height:3.5px;z-index:4;pointer-events:none;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.hair i{display:block;height:100%;background:color-mix(in srgb,var(--btn) 50%,transparent);transition:width .2s}
 .full:not(.low)>.hair{display:block}
 @media(prefers-reduced-motion:reduce){.full>.bar,.full>.foot,.hair i{transition:none}}
 .ends{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
