@@ -29,6 +29,8 @@ window.EN = {
   // сообщения из Rust
   'Архив повреждён': 'The archive is damaged', 'В архиве нет книги fb2': 'There is no fb2 book in the archive', 'Архив не удалось распаковать': 'The archive could not be unpacked', 'Книга в архиве слишком большая': 'The book in the archive is too large',
   'Файла нет на прежнем месте.': 'The file is no longer where it was.', 'Часть символов в файле повреждена.': 'Some characters in the file are damaged.', 'Файл обрывается, в книге может не хватать конца.': 'The file is cut short, the end of the book may be missing.',
+  'Найти книги автора в Сортировщике': 'Find this author’s books in the Sorter', 'Сортировщик не открылся: {0}': 'The Sorter did not open: {0}',
+  'Сортировщик не найден. Запустите его один раз сами, и читалка его запомнит.': 'The Sorter was not found. Start it once yourself and the reader will remember it.',
   'Это не книга fb2.': 'This is not an fb2 book.', 'В файле нет текста книги.': 'The file has no book text.',
 };
 /** Сообщения Rust, внутри которых есть данные. */

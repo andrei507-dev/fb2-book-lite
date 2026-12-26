@@ -47,6 +47,9 @@ h1,h2,h3,p{margin:0}
 .book .open:hover img,.book .open:hover .plain{box-shadow:0 5px 18px #0007}
 .book b{display:block;font:600 16px/1.25 Georgia,"Times New Roman",serif}
 .book small{display:block;font-size:14px;color:var(--soft)}
+.who button{display:block;min-height:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+.who button:hover{background:none;text-decoration-color:currentColor}.book .who button:hover{color:var(--ink)}
+.book .low{cursor:pointer}
 .book small.bad{color:var(--hot)}
 .book .meter{width:120px;margin:8px 0 4px}
 .book .off{position:absolute;left:126px;top:-6px;width:44px;padding:0;display:grid;place-items:center;color:var(--soft)}

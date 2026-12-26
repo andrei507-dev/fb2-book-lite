@@ -99,10 +99,17 @@ async function locate(b) {
   const p = await inv('pick_open');
   if (p) open(p, b.id);
 }
+/** Авторы ссылками на Сортировщик. */
+const authors = (b, tag) => el(tag, 'who', ...b.author.split(', ').map(name => {
+  const a = el('button', '', name);
+  a.title = L('Найти книги автора в Сортировщике');
+  a.onclick = () => inv('find_author', { name }).catch(e => say(F('Сортировщик не открылся: {0}', L(String(e)))));
+  return a;
+}));
 async function shelf() {
   if (B) { flush(); closeNote() }
   if (full) fullScreen(false);
-  const l = await inv('shelf'), first = l[0];
+  const [l, sorter] = await Promise.all([inv('shelf'), inv('has_sorter')]), first = l[0];
   $('read').hidden = true; $('home').hidden = false;
   document.title = appName; title(appName);
   $('now').hidden = $('last').hidden = !first;
@@ -112,19 +119,23 @@ async function shelf() {
     const go = el('button', 'go', first.lost ? L('Указать, где файл') : L('Читать дальше'));
     go.onclick = () => openCard(first);
     const info = el('div', 'far', el('p', '', first.lost ? L('Файл перенесли') : first.chapter === 'Обложка и описание' ? L('Обложка и описание') : first.chapter), meter(first.pct), el('p', '', first.pct >= 100 ? L('Прочитана') : F('Прочитано {0} %', first.pct)));
-    $('now').replaceChildren(cover(first), el('div', '', el('h1', '', named(first.title)), el('p', '', first.author)), info, go);
+    $('now').replaceChildren(cover(first), el('div', '', el('h1', '', named(first.title)), sorter && first.author ? authors(first, 'p') : el('p', '', first.author)), info, go);
     $('lastT').textContent = l.length < 2 ? L('Здесь встанут другие книги, которые вы откроете') : L('Последние книги');
     go.focus({ preventScroll: true });
   }
   $('grid').replaceChildren(...l.slice(1).map(b => {
-    const o = el('button', 'open', cover(b), el('b', '', named(b.title)), el('small', '', b.author));
-    if (b.lost) o.append(el('small', 'bad', L('Файл перенесли. Указать, где он')));
-    else o.append(meter(b.pct), el('small', '', b.pct >= 100 ? F('Прочитана, {0}', when(b.when)) : b.pct ? F('{0} %, {1}', b.pct, when(b.when)) : F('Открыта {0}', when(b.when))));
+    const o = el('button', 'open', cover(b), el('b', '', named(b.title)));
+    // ссылка внутри кнопки не живёт, поэтому низ карточки тогда отдельно
+    const link = sorter && b.author, low = link ? el('div', 'low') : o;
+    if (!link) o.append(el('small', '', b.author));
+    if (b.lost) low.append(el('small', 'bad', L('Файл перенесли. Указать, где он')));
+    else low.append(meter(b.pct), el('small', '', b.pct >= 100 ? F('Прочитана, {0}', when(b.when)) : b.pct ? F('{0} %, {1}', b.pct, when(b.when)) : F('Открыта {0}', when(b.when))));
     o.onclick = () => openCard(b);
+    if (link) low.onclick = o.onclick;
     const x = el('button', 'off', ic('x'));
     x.title = L('Убрать с полки'); x.setAttribute('aria-label', F('Убрать с полки: {0}', named(b.title)));
     x.onclick = async () => { await inv('hide', { id: b.id }); shelf() };
-    return el('div', 'book', o, x);
+    return link ? el('div', 'book', o, authors(b, 'small'), low, x) : el('div', 'book', o, x);
   }));
 }
 $('clear').onclick = async () => {

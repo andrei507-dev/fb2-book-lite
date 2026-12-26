@@ -4,6 +4,7 @@ mod assoc;
 mod help;
 #[cfg(target_os = "macos")]
 mod mac;
+mod sorter;
 
 use fb2read::book::{self, Book, Pic};
 use fb2read::shelf::{Entry, Shelf};
@@ -181,7 +182,8 @@ fn main() {
             None => Response::builder().status(404).body(vec![]).unwrap(),
         })
         .invoke_handler(tauri::generate_handler![
-            start, set_lang, shelf, open_book, pick_open, place, hide, clear_shelf, restore_shelf, save_settings, assoc::associate, help::open_help, help::close_help
+            start, set_lang, shelf, open_book, pick_open, place, hide, clear_shelf, restore_shelf, save_settings, assoc::associate, help::open_help, help::close_help,
+            sorter::has_sorter, sorter::find_author
         ])
         .setup(|app| {
             app.manage(Reader { shelf: Mutex::new(Shelf::load(&app.path().app_data_dir()?)), pics: Mutex::default() });
