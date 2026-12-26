@@ -122,7 +122,10 @@ mark.cur{outline:2px solid var(--coral)}
 ::highlight(hit){background-color:var(--hit)}
 ::highlight(cur){background-color:var(--coral);color:#2a0c04}
 .pop{position:absolute;z-index:3;width:min(400px,80%);background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px #0005;padding:12px 6px 14px 18px;font:16px/1.5 Georgia,"Times New Roman",serif;display:flex;gap:4px;align-items:flex-start}
-.pop>div{flex:1;padding-top:6px;max-height:min(300px,45vh);overflow:auto;user-select:text}.pop p.by{text-align:right}.pop .poem{margin-left:1em}.pop img{max-width:100%;height:auto}
+.pop>div{flex:1;padding-top:6px;max-height:min(300px,45vh);overflow:auto;user-select:text}
+/* Прокрутка на Mac лежит поверх текста, оставляем ей место */
+.mac .pop>div{padding-right:14px}
+.pop p.by{text-align:right}.pop .poem{margin-left:1em}.pop img{max-width:100%;height:auto}
 .foot{display:flex;align-items:center;gap:18px;padding:4px 18px;border-top:1px solid var(--line);color:var(--soft);font-size:14px;flex:none;min-height:46px}
 .foot .a{flex:0 1 270px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.foot .z{flex:0 0 200px;text-align:right}
 .foot input{flex:1;accent-color:var(--btn);height:36px}

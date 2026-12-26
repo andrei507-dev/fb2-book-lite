@@ -17,6 +17,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::http::Response;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
+#[cfg(not(target_os = "macos"))]
 use tauri_plugin_window_state::StateFlags;
 
 struct Reader {
@@ -159,7 +160,15 @@ fn picture(app: &AppHandle, path: &str) -> Option<(&'static str, Vec<u8>)> {
 }
 
 fn main() {
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Размер, место и развёрнутость окна с прошлого раза. На Mac этим занимается mac::remember.
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.plugin(
+        tauri_plugin_window_state::Builder::default()
+            .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+            .build(),
+    );
+    let app = builder
         // Второй двойной щелчок открывает книгу в уже запущенном окне.
         .plugin(tauri_plugin_single_instance::init(|app, args, dir| {
             if let Some(w) = app.get_webview_window("main") {
@@ -171,12 +180,6 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
-        // Размер, место и развёрнутость окна с прошлого раза.
-        .plugin(
-            tauri_plugin_window_state::Builder::default()
-                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
-                .build(),
-        )
         .register_uri_scheme_protocol("book", |ctx, req| match picture(ctx.app_handle(), req.uri().path()) {
             Some((mime, data)) => Response::builder().header("Content-Type", mime).body(data).unwrap(),
             None => Response::builder().status(404).body(vec![]).unwrap(),

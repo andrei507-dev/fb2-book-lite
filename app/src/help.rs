@@ -12,14 +12,20 @@ pub fn open_help(app: AppHandle, topic: String, theme: String) -> Result<(), Str
     }
     let name = crate::name(&app);
     let info = serde_json::json!({ "topic": topic, "theme": theme, "name": name, "version": app.package_info().version.to_string() });
-    WebviewWindowBuilder::new(&app, "help", WebviewUrl::App(crate::t("help.html", "help_en.html").into()))
+    let w = WebviewWindowBuilder::new(&app, "help", WebviewUrl::App(crate::t("help.html", "help_en.html").into()))
         .title(format!("{} – {name}", crate::t("Справка", "Help")))
         .initialization_script(format!("window.HELP = {info}"))
         .inner_size(960.0, 700.0)
         .min_inner_size(560.0, 400.0)
         .build()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    #[cfg(target_os = "macos")]
+    let _ = w.clone().run_on_main_thread(move || {
+        let _ = crate::mac::remember(&w);
+    });
+    #[cfg(not(target_os = "macos"))]
+    let _ = w;
+    Ok(())
 }
 
 #[tauri::command(async)]
