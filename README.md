@@ -10,8 +10,9 @@
 
 - **Открывает fb2 и zip** с книгой внутри: кнопкой, двойным щелчком (fb2) или через «Открыть с помощью» (zip).
 - **Полка** последних книг. Программа помнит место в каждой книге, даже если файл перенесли или переименовали.
+- **Связь с Сортировщиком.** Если на компьютере есть [Сортировщик](https://github.com/andrei507-dev/the-sorter) (версия 1.20 и новее), щелчок по автору на полке открывает в нём поиск книг этого автора. Сортировщик нужно один раз запустить.
 - **Листание** страницами или прокруткой, оглавление, обложка, сноски по щелчку, поиск.
-- **Две страницы рядом** и режим **на весь экран**.
+- **Две страницы рядом** и режим **на весь экран** с тонкой полоской прогресса.
 - **Вид:** светлая, тёмная и бумажная темы, пять шрифтов, размер букв и ширина строки.
 - **Два языка:** русский и английский, переключаются в открытой книге: «Вид», подчёркнутое слово справа внизу.
 
@@ -104,6 +105,6 @@ cd app && npx @tauri-apps/cli@2 build --bundles app
 
 ## English summary
 
-FB2 Book Lite is a small Windows and Mac reader for fb2 e-books, also inside zip archives. It has a shelf of recent books and remembers your place in each one, one or two pages side by side or continuous scrolling, full screen, table of contents, pop-up footnotes, search, light, paper and dark themes, and built-in help. It works offline. The interface and the help are available in English and Russian: open a book, click “View” and switch the language at the bottom right of the panel.
+FB2 Book Lite is a small Windows and Mac reader for fb2 e-books, also inside zip archives. It has a shelf of recent books and remembers your place in each one, one or two pages side by side or continuous scrolling, full screen, table of contents, pop-up footnotes, search, light, paper and dark themes, and built-in help. If you have [The Sorter](https://github.com/andrei507-dev/the-sorter), click an author on the shelf to find their books there. It works offline. The interface and the help are available in English and Russian: open a book, click “View” and switch the language at the bottom right of the panel.
 
 Download the zip from [Releases](../../releases), unpack and run, no installation needed. The app is not code-signed, so Windows may show a SmartScreen warning on first start, and macOS asks you to allow it under System Settings, Privacy & Security, [Open Anyway](https://support.apple.com/en-us/102445). The Mac build needs macOS 12 or later and runs on Apple and Intel processors. To build it yourself: install [Rust](https://rustup.rs) and Visual Studio Build Tools, then run `cargo build --release -p fb2-book`. License: [MIT](LICENSE).
