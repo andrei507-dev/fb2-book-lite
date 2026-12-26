@@ -354,7 +354,9 @@ function shown() {
     const all = parts.reduce((s, p) => s + p.pages, 0);
     $('count').textContent = a === z ? F('Страница {0} из {1}', a, all) : F('Страницы {0} из {1}', a + '–' + z, all);
   } else $('count').textContent = F('Прочитано {0} %', pct);
-  if (document.activeElement !== $('seek') || last !== 'seek') $('seek').value = end ? 1000 : Math.round(pos / all * 1000);
+  const mille = end ? 1000 : Math.round(pos / all * 1000);
+  if (document.activeElement !== $('seek') || last !== 'seek') $('seek').value = mille;
+  $('hair').style.width = mille / 10 + '%';
   const t = $('toc'), on = t.querySelector('.on'), now = t.children[chap];
   if (on !== now) { on?.classList.remove('on'); now.classList.add('on'); now.scrollIntoView({ block: 'nearest' }) }
 }
