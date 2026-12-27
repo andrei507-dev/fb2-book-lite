@@ -1,6 +1,6 @@
 [package]
 name = "fb2-book"
-version = "1.5.3"
+version = "1.5.4"
 license = "MIT"
 edition = "2021"
 
